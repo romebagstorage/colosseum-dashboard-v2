@@ -349,7 +349,12 @@ function OverviewView({ data, year, houses, monthIdx, totals, totalsPrev, reserv
 // ============================================================================
 function TrendView({ data, houses, years }) {
   const kpiFor = (y) => houses.length === 1 ? kpiForHouseYear(data, houses[0], y) : kpiAggregatedYear(data, y, null, houses);
+  // Anni nei grafici: di default gli ultimi due (es. 2025 vs 2026), gli altri si accendono a mano.
+  // Ogni anno tiene sempre lo stesso colore, qualunque combinazione si scelga.
+  const [shown, setShown] = useState(() => years.slice(-2));
+  const toggleYear = (y) => setShown(s => s.includes(y) ? s.filter(x => x !== y) : [...s, y]);
   const buildDatasets = (metric) => years.map((y, i) => {
+    if (!shown.includes(y)) return null;
     const arr = monthlySeries(data, houses, y, metric);
     if (!arr || arr.every(v => v == null)) return null;
     const color = PALETTE[i % PALETTE.length];
@@ -368,7 +373,26 @@ function TrendView({ data, houses, years }) {
   return (
     <>
       <div className="note mb-4">
-        <strong>Confronto YoY.</strong> Una linea per ogni anno disponibile. Dati Guesty dal {data?.startYear || 2025}{data?.storico ? <>; {data.storico.startYear}-{data.startYear - 1} dai fogli contabilità, con i ricavi in parte ricostruiti (dettaglio sotto la tabella)</> : null}.
+        <strong>Confronto YoY.</strong> Di default gli ultimi due anni: accendi gli altri con i pulsanti sotto. Dati Guesty dal {data?.startYear || 2025}{data?.storico ? <>; {data.storico.startYear}-{data.startYear - 1} dai fogli contabilità, con i ricavi in parte ricostruiti (dettaglio sotto la tabella)</> : null}.
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <span className="text-sm" style={{ color: C.inkMuted }}>Anni nei grafici:</span>
+        {years.map((y, i) => {
+          const on = shown.includes(y);
+          const color = PALETTE[i % PALETTE.length];
+          return (
+            <button key={y} type="button" onClick={() => toggleYear(y)} aria-pressed={on}
+              className="text-sm px-3 py-1 rounded-full border"
+              style={on ? { background: color, borderColor: color, color: '#fff' } : { borderColor: color, color }}>
+              {y}
+            </button>
+          );
+        })}
+        <button type="button" className="text-sm underline ml-2" style={{ color: C.inkMuted }}
+          onClick={() => setShown(shown.length === years.length ? years.slice(-2) : years)}>
+          {shown.length === years.length ? 'Solo ultimi due' : 'Tutti'}
+        </button>
       </div>
 
       <div className="grid grid-cols-1 gap-4 mb-4">
