@@ -11,7 +11,8 @@
 //   stima_netto/0.85 | /0.817     Airbnb: netto ÷ (1 − commissione host), dà numeri tondi   → R
 //   stima_netto/0.807, *_incerta  Booking senza formula, Airbnb non tondi                   → S
 //   stima_diretto_senza_commissione  diretti/offline: ricavi = netto                        → S
-//   ipotesi_TOT=lordo_ospite      Poliziano 2023: TOT preso come ricavi, netto stimato      → S
+//   ipotesi_TOT=lordo_ospite      Poliziano 2023: TOT = netto (Alberto, 30/11/2026); ricavi
+//                                 = netto ÷ 0,817 Airbnb, ÷ 0,807 Booking                   → S
 //   (vuoto)                       canali minori senza commissione nota: ricavi = netto      → S
 // Nessun nome né dato personale: casa, date, notti, persone, paese, canale, importi.
 
@@ -25,9 +26,9 @@ if (!csvStorico || !csvControllo) {
   process.exit(1);
 }
 const FINE = '2025-01-01';
-// Netto stimato per Poliziano 2023 (netto assente nel foglio): rapporti misurati
-// sul 2024 dei fogli (Airbnb 0,817; Booking mediana 0,7645); altri canali = ricavi.
-const NETTO_SU_RICAVI = { Airbnb: 0.817, Bookingcom: 0.7645 };
+// Poliziano 2023: il TOT del foglio è il netto, come per le altre case nel 2023
+// (Alberto, 30/11/2026). Ricavi = netto ÷ le stesse commissioni del 2023.
+const NETTO_SU_RICAVI_2023 = { Airbnb: 0.817, Bookingcom: 0.807 };
 
 function parseCsv(txt) {
   const rows = [];
@@ -62,8 +63,9 @@ function riga(x) {
   else if (m.startsWith('lordo_da_formula_foglio')) q = 'E';
   else if (/^stima_netto\/0\.(85|817)$/.test(m)) q = 'R';
   else if (m === 'ipotesi_TOT=lordo_ospite') {
-    q = 'S'; qn = 'S';
-    netto = ricavi * (NETTO_SU_RICAVI[x.channel] ?? 1);
+    q = 'S';
+    netto = ricavi;
+    ricavi = netto / (NETTO_SU_RICAVI_2023[x.channel] ?? 1);
   } else if (m === '') { ricavi = netto; q = 'S'; }
   else q = 'S'; // stima_netto/0.807, *_incerta, stima_diretto_senza_commissione
   if (ricavi == null || netto == null) throw new Error(`Riga senza importi: ${x.houseId} ${x.checkIn} (${m})`);
