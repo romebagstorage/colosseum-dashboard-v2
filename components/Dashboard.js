@@ -135,7 +135,7 @@ function Header({ data, year, setYear, houses, setHouses, month, setMonth, years
               <VersionTabs current="v2" />
             </div>
             <div className="text-xs mt-1" style={{ color: 'var(--text-dim)' }}>
-              {ALL_HOUSES.length} strutture · dati live da Guesty dal {data?.startYear || 2025} · {generatedAt && `aggiornato ${new Date(generatedAt).toLocaleString('it-IT', { timeZone: 'Europe/Rome' })}`}
+              {ALL_HOUSES.length} strutture · dati live da Guesty dal {data?.startYear || 2025}{data?.storico ? `, ${data.storico.startYear}-${data.startYear - 1} dai fogli contabilità` : ''} · {generatedAt && `aggiornato ${new Date(generatedAt).toLocaleString('it-IT', { timeZone: 'Europe/Rome' })}`}
               {cacheStatus === 'hit' && <span className="ml-2 pill gray">cache</span>}
             </div>
           </div>
@@ -312,6 +312,7 @@ function OverviewView({ data, year, houses, monthIdx, totals, totalsPrev, reserv
 
   return (
     <>
+      <NotaStorico data={data} years={[year]} className="mb-4" />
       <div className="kpi-grid grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
         <KpiCard label="Ricavi" value={fmtEur(totals.revenue)} delta={dRev != null ? `${dRev >= 0 ? '+' : ''}${dRev.toFixed(1).replace('.', ',')}% ${cmpLabel}` : null} up={dRev >= 0} tip={tips.revenue} />
         <KpiCard label="Ricavi netti OTA" value={fmtEur(totals.netRevenue)} delta={totals.revenue ? `${(totals.netRevenue / totals.revenue * 100).toFixed(1).replace('.', ',')}% dei lordi` : null} tip={tips.net} />
@@ -367,7 +368,7 @@ function TrendView({ data, houses, years }) {
   return (
     <>
       <div className="note mb-4">
-        <strong>Confronto YoY.</strong> Una linea per ogni anno disponibile. Dati Guesty dal {data?.startYear || 2025}; per lo storico precedente usa la dashboard V1 (fogli contabilità).
+        <strong>Confronto YoY.</strong> Una linea per ogni anno disponibile. Dati Guesty dal {data?.startYear || 2025}{data?.storico ? <>; {data.storico.startYear}-{data.startYear - 1} dai fogli contabilità, con i ricavi in parte ricostruiti (dettaglio sotto la tabella)</> : null}.
       </div>
 
       <div className="grid grid-cols-1 gap-4 mb-4">
@@ -405,8 +406,27 @@ function TrendView({ data, houses, years }) {
             ))}
           </tbody>
         </table>
+        <NotaStorico data={data} years={yoyTable.map(r => r.year)} className="mt-3" />
       </Panel>
     </>
+  );
+}
+
+// Anni dai fogli contabilità: quanto dei ricavi è scritto nel foglio, ricostruito o stimato,
+// e cosa non c'è (config/storico.js, lib/storico.js).
+function NotaStorico({ data, years, className = '' }) {
+  const q = data?.storico?.qualita;
+  if (!q) return null;
+  const anni = years.map(String).filter(y => q[y]);
+  if (!anni.length) return null;
+  const pct = (g, k) => { const t = g.E + g.R + g.S; return t ? Math.round(g[k] / t * 100) : 0; };
+  return (
+    <div className={`note ${className}`}>
+      <strong>Anni dai fogli contabilità ({anni.join(', ')}).</strong>{' '}
+      Fino al 2023 i fogli riportano il netto dopo le commissioni: i ricavi lordi sono ricostruiti.{' '}
+      {anni.map(y => `${y}: ricavi ${pct(q[y].ricavi, 'E')}% dal foglio, ${pct(q[y].ricavi, 'R')}% ricostruiti, ${pct(q[y].ricavi, 'S')}% stimati`).join(' · ')}.{' '}
+      Mancano cancellazioni, data di prenotazione e pulizie; la tassa di soggiorno c'è solo dal 2024 (prima, solo quella incassata in contanti).
+    </div>
   );
 }
 
