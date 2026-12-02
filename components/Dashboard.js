@@ -12,6 +12,7 @@ import {
 } from '@/lib/format';
 import { BRAND } from '@/config/brand';
 import CanaliView from '@/components/Canali';
+import ContoEconomicoView from '@/components/ContoEconomico';
 import { avvisiMisura } from '@/lib/canali';
 import { prezziInVendita } from '@/lib/prezzi-vendita';
 import { PREZZI_VENDITA_SOGLIE } from '@/config/prezzi-vendita';
@@ -113,6 +114,7 @@ export default function Dashboard({ initialData, refreshAction }) {
         {view === 'cancel' && <CancellationsView data={data} houses={houses} />}
         {view === 'audience' && <AudienceView data={data} reservations={reservations} houses={houses} year={year} monthIdx={monthIdx} />}
         {view === 'houses' && <HousesView data={data} year={year} monthIdx={monthIdx} houses={houses} setView={setView} setHouses={setHouses} />}
+        {view === 'conto' && <ContoEconomicoView data={data} year={year} houses={houses} monthIdx={monthIdx} />}
         {view === 'canali' && <CanaliView data={data} houses={houses} year={year} monthIdx={monthIdx} />}
       </div>
     </div>
@@ -230,6 +232,8 @@ function Tabs({ view, setView, badges = {} }) {
     ['cancel',    'Cancellazioni'],
     ['audience',  'Ospiti'],
     ['houses',    'Performance per casa'],
+    // Costi dalla scheda CASSA dei fogli e utile (components/ContoEconomico.js).
+    ['conto',     'Conto economico'],
     // Misura, simulatore «Parità OTA» e avvisi per portale (components/Canali.js).
     ['canali',    'Canali'],
   ];
@@ -1092,7 +1096,7 @@ function HousesView({ data, year, monthIdx, houses, setView, setHouses }) {
   return (
     <>
       <div className="note mb-4">
-        <strong>Vista per-casa (solo KPI operativi).</strong> Costi e utile non sono in Guesty: per il conto economico usa i fogli contabilità / dashboard V1. Click su una riga per il drill-down.
+        <strong>Vista per-casa (KPI operativi).</strong> Costi e utile sono nella scheda «Conto economico». Click su una riga per il drill-down.
       </div>
       <Panel title="Tabella performance — anno selezionato" extra="mb-4">
         <table>
