@@ -1,8 +1,7 @@
 # Colosseum Holidays — Dashboard V2 (Guesty-native)
 
 Copia della dashboard V1 che legge i dati **direttamente da Guesty Open API** invece che dai 5 fogli contabilità.
-Solo KPI operativi (prenotazioni, notti, ricavi, netto OTA, tassa di soggiorno, occupazione, ADR, mix canali, ospiti, forward booking).
-Costi e utile non sono in Guesty → restano nei fogli / dashboard V1. Guesty dal 2025; dal 30/11/2026 il 2021-2024 viene dai fogli contabilità (vedi «Storico 2021-2024»).
+KPI operativi (prenotazioni, notti, ricavi, netto OTA, tassa di soggiorno, occupazione, ADR, mix canali, ospiti, forward booking) e, dal 2026, costi e utile letti dalla scheda CASSA dei fogli (vedi «Conto economico»). Guesty dal 2025; dal 30/11/2026 il 2021-2024 viene dai fogli contabilità (vedi «Storico 2021-2024»).
 
 ## Come funziona
 - `lib/guesty.js` — OAuth client_credentials + fetch paginato prenotazioni (filtro data di check-out locale) + formule monetarie identiche al Guesty Sync Apps Script (Lordi, Pagamento totale, Netto, Tassa soggiorno, canale).
@@ -23,6 +22,18 @@ Guesty è in uso da metà 2025: gli anni prima vengono dai 5 fogli Google «<Cas
 - **Limiti**: niente cancellate, niente data di prenotazione (lead time, forward e pickup restano su Guesty), niente pulizie pagate dall'ospite; tassa di soggiorno solo dal 2024 (formula teorica del foglio: 6 € × adulti × notti, senza tetto) e prima solo quella incassata in contanti. «Sito Web» nei fogli a volte passava da Holidu: la quota del diretto storica può essere un po' sovrastimata. Il primo semestre 2025 in Guesty ha qualche soggiorno in meno dei fogli (vedi report): non toccato.
 - Controllo: i totali per casa e anno tornano con C.ECONOMICO e RESOCONTO MENSILE entro ±0,7% in 10 casi su 12 (MA 2021 −1,2%, MA 2023 −2,1%, scarti dovuti a formule manuali dei fogli).
 - ADR mensile di più case (grafico «Andamento storico»): da questa versione è ricavi ÷ notti di tutte le case insieme (`monthlySeries`), non più la media delle ADR, che contava 0 € per le case non ancora aperte.
+
+## Conto economico: costi dalla scheda CASSA (dal 02/12/2026)
+Costi e utile non sono in Guesty. La spesa si scrive **una volta sola**, nella scheda `AAAA-CASSA` del foglio «<Casa> - Contabilità»; la dashboard la legge **in sola lettura** e non scrive mai sui fogli.
+- Colonne (intestazione nella riga con «DESCRIZIONE» in A, oggi la 4): A Descrizione · B Data pagamento · C Importo · D note libere · **E Categoria · F Mese competenza** (nome del mese) · **G Tipo** (`casa` o `generale`) · **H Quota** (`100%`, `50%`...). Le colonne E-H sono state aggiunte e compilate il 02/12/2026 per il 2026 (con l'ok di Alberto); la CASSA del Prestige era vuota ed è stata riempita con le 48 voci del suo C.ECONOMICO (colonna D «da C.ECONOMICO», senza data).
+- Regole (le stesse del C.ECONOMICO, verificate il 02/12/2026 per categoria e mese, gennaio-novembre, entro 1,5 €): la spesa va nel mese di competenza (le «Pulizie gennaio» pagate il 03/02 vanno a gennaio); l'importo si moltiplica per la Quota (la multa della tassa di soggiorno di novembre 2026 è una sola, registrata su Bilocale e Trilocale: 50% e 50%); `generale` (commercialista, gestionali, Claude, «Google 2025 sperimentazione») non entra in nessuna casa ma nella riga «Spese generali», tolta solo dal totale di tutte le case (scelta di Alberto, 02/12/2026). Una riga senza Categoria o Mese conta lo stesso, nel mese di pagamento, come «Da classificare», e la scheda lo segnala.
+- Differenze attese col C.ECONOMICO dei fogli: −194 € a marzo per casa («Google 2025 sperimentazione» è generale) e −345 € a novembre su Bilocale e Trilocale (multa al 50%); il netto OTA è quello della dashboard (commissione Booking per casa), non il 23,79% del foglio.
+- `config/cassa.js` — id dei 5 fogli, anni letti (`CASSA_ANNI`, oggi `[2026]`), aliquota imposte (21%, come il RESOCONTO MENSILE), ordine delle categorie.
+- `lib/cassa.js` — lettura con Google Sheets API v4 (`'AAAA-CASSA'!A1:H1000`, solo queste colonne: niente nomi di ospiti), JWT del service account firmato con `node:crypto`, scope `spreadsheets.readonly`. `getCassa()` non lancia mai: un foglio non condiviso o una scheda mancante diventano avvisi nella scheda.
+- `lib/payload.js` — legge la CASSA in parallelo a Guesty (stessa cache di 10 minuti; «Ricarica dati» la rilegge) e aggiunge a `houses[h].monthly[anno]` `costi`, `utile` (= netto − 21% dei ricavi − costi, come il RESOCONTO MENSILE) e `costiPerCategoria`; in `contoEconomico` le spese generali, i «da classificare» e gli avvisi.
+- `components/ContoEconomico.js` — scheda «Conto economico»: riquadri, tabella mensile (clic su «Costi delle case» per le categorie) e utile per casa (utile/ricavi, utile per notte).
+- **Configurazione (una volta)**: in Google Cloud un progetto con «Google Sheets API» attiva e un service account con una chiave JSON; i 5 fogli condivisi con l'email del service account come **Visualizzatore**; su Vercel la variabile `GOOGLE_SERVICE_ACCOUNT_JSON` = contenuto del file JSON (anche in base64). Senza, la scheda dice cosa manca e il resto della dashboard funziona come prima.
+- Prova in locale senza Google: `CASSA_DIR=<cartella>` con file `<CASA>-<ANNO>.json` (righe A:H come le dà Sheets); vale solo fuori da Vercel. `CASSA_DIR=... bash scripts/prova-finta/avvia.sh`.
 
 ## Scheda «Canali» (19/11/2026)
 Misura, simulatore «Parità OTA» e avvisi per Airbnb, Booking e diretto.
