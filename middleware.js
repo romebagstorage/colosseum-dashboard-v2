@@ -26,7 +26,9 @@ export async function middleware(request) {
   const { pathname } = request.nextUrl;
   // /api/pricelabs/salva: la chiama il cron di Vercel, che non ha il login;
   // la rotta controlla da sola CRON_SECRET o il login.
-  if (pathname === '/login' || pathname === '/api/login' || pathname === '/api/pricelabs/salva' || pathname.startsWith('/_next') || pathname.startsWith('/favicon') || pathname.startsWith('/icon') || pathname.startsWith('/apple-icon') || pathname.startsWith('/brand/')) {
+  // /api/contabilita/prenotazioni: la chiama la dashboard contabilità con un
+  // segreto suo (ACCOUNTING_EXPORT_SECRET); anche lei controlla da sola.
+  if (pathname === '/login' || pathname === '/api/login' || pathname === '/api/pricelabs/salva' || pathname === '/api/contabilita/prenotazioni' || pathname.startsWith('/_next') || pathname.startsWith('/favicon') || pathname.startsWith('/icon') || pathname.startsWith('/apple-icon') || pathname.startsWith('/brand/')) {
     return NextResponse.next();
   }
   const secret = process.env.SESSION_SECRET;
