@@ -95,6 +95,7 @@ Dal 20/11/2026 **Next.js 15.5.29 e React 19.2.9** (prima Next 14.2.35 e React 18
 
 ## Env var (Vercel)
 `GUESTY_CLIENT_ID`, `GUESTY_CLIENT_SECRET`, `DASHBOARD_PASSWORD`, `SESSION_SECRET`
+Per la dashboard contabilità (solo Production): `ACCOUNTING_EXPORT_SECRET` (almeno 32 caratteri a caso, lo stesso valore di `COLOSSEUM_EXPORT_SECRET` nel progetto ab-colosseo-accounting). Apre `GET /api/contabilita/prenotazioni?from=…&to=…` (date di check-out), sola lettura: la contabilità legge da qui le prenotazioni invece di chiedere a Guesty un token suo. Prove: `node scripts/prova-contabilita.mjs`.
 Per i prezzi PriceLabs (solo Production): `PRICELABS_API_KEY` (PriceLabs → Account Settings → API Details), `CRON_SECRET` (almeno 16 caratteri a caso) e lo spazio Blob `prezzi-pricelabs` collegato al progetto (Vercel aggiunge da solo le sue variabili).
 Per Chekin (solo Production): `CHEKIN_API_KEY` (aggiunta da Alberto il 20/11/2026).
 
